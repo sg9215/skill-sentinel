@@ -1,0 +1,29 @@
+name: self-audit
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit Skill Sentinel itself (holds itself to its own standard)
+        run: python3 scripts/sentinel.py audit . --exclude examples --min-score 95
+
+      - name: Prove detection on the planted fixture library
+        run: |
+          python3 scripts/sentinel.py audit examples/fixtures \
+            --assert "S001,S002,S003,S004,S005,S006,S007,T001,T002,T003,T004,C001,C002,C003,E001,E002,X001,X002,X003,Y001,Y002,Y003,Y004,Y005,Y006"
+
+      - name: Rule catalog must stay in sync with the rule definitions
+        run: |
+          python3 scripts/sentinel.py rules --md > /tmp/rules.md
+          diff /tmp/rules.md docs/rules.md
